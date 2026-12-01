@@ -23,23 +23,90 @@
     <button id="refreshBtn" type="button">立即重新整理</button>
   </div>
 </header>
-<nav class="toc" id="toc"></nav>
 <main>
-  <section id="risk"><h2>項目風險評級</h2><div id="riskBody" class="card">計算中…</div></section>
-  <section id="live"><h2>即時行情（鏈上）</h2><div id="liveMetrics" class="metrics"></div>
-    <div class="card"><div class="row-between"><h3>價格與成交量（GeckoTerminal V3 主池）</h3><div class="seg" id="ohlcvSeg"></div></div><div class="chartbox"><canvas id="ohlcvChart"></canvas></div></div>
-    <div class="card"><h3>最新鏈上成交（V3 主池＋V4 USDC 池）</h3><div id="liveTrades" class="tablewrap"></div></div>
+  <section id="overview">
+    <h2>總覽</h2>
+    <div id="overviewMetrics" class="metrics"></div>
+    <div id="overviewRisk"></div>
+    <div id="overviewConclusion" class="card"></div>
+    <div class="card">
+      <div class="row-between"><h3>價格走勢</h3><div class="seg" id="ohlcvSeg"></div></div>
+      <div class="chartbox"><canvas id="ohlcvChart"></canvas></div>
+    </div>
   </section>
-  <section id="cexlive"><h2>交易所即時與快照</h2><div id="cexLive"></div></section>
-  <section id="platform"><h2>Argus 平台數據</h2><div id="platformBody"></div></section>
-  <section id="revenue"><h2>每日收入、回購與銷毀</h2><div id="revenueBody"></div></section>
-  <section id="history"><h2>價格與成交量歷史</h2><div id="historyBody"></div></section>
-  <section id="team"><h2>項目方與疑似項目方關聯地址</h2><div id="teamBody"></div></section>
-  <section id="big"><h2>大額地址與大額成交</h2><div id="bigBody"></div></section>
-  <section id="hft"><h2>小額高頻交易</h2><div id="hftBody"></div></section>
-  <section id="cexstats"><h2>交易所快照統計（每 4 小時快照 × 每日彙整）</h2><div id="cexStatsBody"></div></section>
-  <section id="files"><h2>資料來源與更新時間</h2><div id="filesBody"></div></section>
-  <section id="method"><h2>方法與限制</h2><div id="methodBody"></div></section>
+  <nav class="toc" id="toc"></nav>
+  <section id="risk">
+    <details>
+      <summary><h2>風險評級明細</h2></summary>
+      <div id="riskBody" class="card">計算中…</div>
+    </details>
+  </section>
+  <section id="live">
+    <details>
+      <summary><h2>最新成交</h2></summary>
+      <div class="card"><div id="liveTrades" class="tablewrap"></div></div>
+    </details>
+  </section>
+  <section id="cexlive">
+    <details>
+      <summary><h2>交易所</h2></summary>
+      <div id="cexLive"></div>
+    </details>
+  </section>
+  <section id="platform">
+    <details>
+      <summary><h2>平台數據</h2></summary>
+      <div id="platformBody"></div>
+    </details>
+  </section>
+  <section id="revenue">
+    <details>
+      <summary><h2>每日回購與銷毀</h2></summary>
+      <div id="revenueBody"></div>
+    </details>
+  </section>
+  <section id="history">
+    <details>
+      <summary><h2>歷史走勢</h2></summary>
+      <div id="historyBody"></div>
+    </details>
+  </section>
+  <section id="team">
+    <details>
+      <summary><h2>項目方地址</h2></summary>
+      <div id="teamBody"></div>
+    </details>
+  </section>
+  <section id="big">
+    <details>
+      <summary><h2>大額地址</h2></summary>
+      <div id="bigBody"></div>
+    </details>
+  </section>
+  <section id="hft">
+    <details>
+      <summary><h2>高頻交易</h2></summary>
+      <div id="hftBody"></div>
+    </details>
+  </section>
+  <section id="cexstats">
+    <details>
+      <summary><h2>交易所統計</h2></summary>
+      <div id="cexStatsBody"></div>
+    </details>
+  </section>
+  <section id="files">
+    <details>
+      <summary><h2>資料來源</h2></summary>
+      <div id="filesBody"></div>
+    </details>
+  </section>
+  <section id="method">
+    <details>
+      <summary><h2>方法與限制</h2></summary>
+      <div id="methodBody"></div>
+    </details>
+  </section>
 </main>
 <footer>資料來自公開鏈上與交易所 API，僅供個人研究，非投資建議。標記為「推論」的內容是依鏈上資金往來所做的判斷，不是身分認定。</footer>
 <script src="vendor/chart.umd.min.js"></script>

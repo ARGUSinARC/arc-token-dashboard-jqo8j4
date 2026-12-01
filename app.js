@@ -113,9 +113,9 @@
   }
   function gtRefresh() {
     // staggered: V3 trades now, V4 trades +6s, OHLCV +12s (OHLCV TTL 15 min, so normally only on load / range switch)
-    gtFetch('gtV3').then(function () { safe(renderLive); safe(renderRisk); });
-    setTimeout(function () { gtFetch('gtV4').then(function () { safe(renderLive); safe(renderRisk); }); }, 6000);
-    setTimeout(function () { gtFetch('ohlcv').then(function () { safe(renderLive); }); }, 12000);
+    gtFetch('gtV3').then(function () { safe(renderLive); safe(renderRisk); safe(renderOverview); });
+    setTimeout(function () { gtFetch('gtV4').then(function () { safe(renderLive); safe(renderRisk); safe(renderOverview); }); }, 6000);
+    setTimeout(function () { gtFetch('ohlcv').then(function () { safe(renderLive); safe(renderOverview); }); }, 12000);
   }
   function hhmm(t) { return (t && isFinite(t)) ? new Date(t).toLocaleTimeString('zh-TW', { timeZone: TZ, hour12: false, hour: '2-digit', minute: '2-digit' }) : '—'; }
   function gtNote() {
@@ -233,6 +233,55 @@
     return { F: F, tot: tot, max: max, score: score, lv: lv, why: why };
   }
   var LV = ['正常', '低風險', '中等風險', '高危險'];
+  function lastFullDay() {
+    var rows = (D.daily && D.daily.rows) || [];
+    for (var i = rows.length - 1; i >= 0; i--) if (!rows[i].partial) return rows[i];
+    return rows.length ? rows[rows.length - 1] : null;
+  }
+  function platformDayVol(date) {
+    var days = (D.argus_stats && D.argus_stats.daily) || [];
+    for (var i = 0; i < days.length; i++) if (days[i].date === date) return days[i];
+    return null;
+  }
+  function renderOverview() {
+    var m = mainPair(), v4 = v4Pair(), p = livePrice();
+    var ch = m && m.priceChange ? num(m.priceChange.h24) : null;
+    var day = lastFullDay();
+    var lq = usdcLiq();
+    var plat = (D.argus_stats && D.argus_stats.overview) || {};
+    var burn = D.argus_stats && D.argus_stats.burn;
+    var ks = [];
+    ks.push(metric('價格', p != null ? '$' + px(p) : '—', 'V3 主池｜即時', ''));
+    ks.push(metric('24 小時漲跌', pct(ch), 'DexScreener', ch == null ? '' : (ch >= 0 ? 'up' : 'down')));
+    if (day) {
+      var net = day.buy - day.sell;
+      var dlab = day.d.slice(5) + (day.partial ? '＊' : '');
+      ks.push(metric('DEX 成交（' + dlab + '）', usd(day.dex), '買 ' + usd(day.buy) + '／賣 ' + usd(day.sell) + '，淨' + (net >= 0 ? '買 ' : '賣 ') + usd(Math.abs(net))));
+      ks.push(metric('回購／銷毀（' + dlab + '）', usd(day.bb_usd) + '／' + nm(day.burn) + ' 顆', day.bb_n ? (day.bb_n + ' 筆回購') : '當日無回購'));
+    }
+    ks.push(metric('流動性（USDC 池）', usd(lq || null), 'V3 ' + usd(m && m.liquidity && m.liquidity.usd) + '｜V4 ' + usd(v4 && v4.liquidity && v4.liquidity.usd)));
+    ks.push(metric('平台 24h 成交', usd(plat.volume24h), plat.swaps24h != null ? (n0(plat.swaps24h) + ' 筆｜argus.world') : '快照'));
+    put('overviewMetrics', ks);
+    if ($('overviewRisk')) {
+      var r = computeRisk();
+      put('overviewRisk', [el('div', { cls: 'riskhead' }, [
+        el('div', { cls: 'riskbadge lv' + r.lv, text: LV[r.lv] }),
+        el('div', { cls: 'muted', text: '風險分數 ' + r.score + '／100，明細見下方' })
+      ])]);
+    }
+    var paras = [];
+    paras.push('截至 ' + tpe(new Date(), true) + '，價格 ' + (p != null ? ('$' + px(p)) : '暫缺') + '（24 小時 ' + pct(ch) + '）。');
+    if (day) {
+      var net2 = day.buy - day.sell;
+      var burnNote = day.burn_creator ? ('，其中項目方自行銷毀 ' + nm(day.burn_creator) + ' 顆') : '，皆來自鎖倉合約';
+      paras.push('最近一個完整台北日（' + day.d + '）鏈上成交 ' + usd(day.dex) + '，買 ' + usd(day.buy) + '、賣 ' + usd(day.sell) + '，淨' + (net2 >= 0 ? '買' : '賣') + ' ' + usd(Math.abs(net2)) + '。當日回購 ' + usd(day.bb_usd) + '，銷毀 ' + nm(day.burn) + ' 顆' + burnNote + '。');
+    }
+    paras.push('目前 USDC 池流動性約 ' + usd(lq || null) + '（V3 主池 ' + usd(m && m.liquidity && m.liquidity.usd) + '，V4 ' + usd(v4 && v4.liquidity && v4.liquidity.usd) + '）。');
+    if (plat.volume24h != null) paras.push('Argus 平台近 24 小時成交約 ' + usd(plat.volume24h) + '。');
+    if (burn) paras.push('累計銷毀 ' + nm(burn.amount) + ' 顆（約 ' + (burn.supplyPercent || 0).toFixed(2) + '% 總量）。');
+    var hostKids = [el('h3', { text: '目前狀況' })].concat(paras.map(function (t) { return el('p', { text: t }); }));
+    put('overviewConclusion', hostKids);
+  }
   function renderRisk() {
     var r = computeRisk(), bar = el('div', { cls: 'scorebar' }, [el('i')]); bar.firstChild.style.left = 'calc(' + Math.min(100, r.score) + '% - 2px)';
     var head = el('div', { cls: 'riskhead' }, [el('div', { cls: 'riskbadge lv' + r.lv, text: LV[r.lv] }), el('div', null, [el('div', { text: '風險分數 ' + r.score + ' ／ 100（原始 ' + r.tot + ' ／ ' + r.max + ' 分）' }), bar, el('div', { cls: 'muted', text: '0–19 正常｜20–39 低風險｜40–59 中等風險｜60–100 高危險' })])]);
@@ -256,7 +305,7 @@
       ks.push(metric('市值（FDV）', usd(m.fdv), '總量 10 億顆'));
     } else ks.push(metric('DexScreener', '讀取失敗', L.dex_err || ''));
     var bs = D.argus_stats && D.argus_stats.burn; if (bs) ks.push(metric('累計銷毀', nm(bs.amount) + ' 顆', (bs.supplyPercent || 0).toFixed(2) + '% 總量（快照）'));
-    put('liveMetrics', ks);
+    if ($('liveMetrics')) put('liveMetrics', ks);
     var tr = liveTrades().slice(0, 60);
     $('liveTrades').replaceChildren(tr.length ? table(['時間', '池', '方向', '金額', 'ARGUS', '價格', '地址', '交易'], tr.map(function (t) {
       return [tpe(t.t, true).replace('（UTC+8）', ''), t.pool, el('span', { cls: t.kind === 'buy' ? 'up' : 'down', text: t.kind === 'buy' ? '買' : '賣' }), usd(t.usd), nm(t.argus), px(t.price), addrCell(t.from), txLink(t.tx)];
@@ -377,18 +426,36 @@
 
   // ---------- orchestration ----------
   function safe(fn) { try { fn(); } catch (e) { console.error(fn.name, e); } }
-  function renderAll() { [renderRisk, renderLive, renderCex, renderPlatform, renderRevenue, renderHistory, renderTeam, renderBig, renderHft, renderCexStats, renderFiles, renderMethod].forEach(safe); }
+  function renderAll() { [renderOverview, renderRisk, renderLive, renderCex, renderPlatform, renderRevenue, renderHistory, renderTeam, renderBig, renderHft, renderCexStats, renderFiles, renderMethod].forEach(safe); }
   function refresh() {
     $('lastUpdate').textContent = '更新中…';
     var snap = (Date.now() - lastSnapLoad > SNAP_MS) ? loadSnapshots() : Promise.resolve();
     return Promise.all([snap, loadLive()]).then(function () { renderAll(); $('lastUpdate').textContent = tpe(new Date(), true); nextAt = Date.now() + LIVE_MS; });
   }
   function tick() { var s = Math.max(0, Math.round((nextAt - Date.now()) / 1000)); $('nextUpdate').textContent = nextAt ? s + ' 秒後自動更新' : ''; if (nextAt && Date.now() >= nextAt) { nextAt = 0; refresh(); } }
-  function buildToc() { var n = $('toc'); document.querySelectorAll('main section').forEach(function (s) { var h = s.querySelector('h2'); n.appendChild(el('a', { href: '#' + s.id, text: h.textContent })); }); }
+  function buildToc() {
+    var n = clear($('toc'));
+    document.querySelectorAll('main > section').forEach(function (s) {
+      if (s.id === 'overview') return;
+      var h = s.querySelector('h2'); if (!h) return;
+      n.appendChild(el('a', { href: '#' + s.id, text: h.textContent }));
+    });
+  }
+  function resizeOpenCharts() {
+    Object.keys(charts).forEach(function (id) {
+      var c = charts[id], node = document.getElementById(id);
+      if (!c || !node) return;
+      var vis = node.offsetParent !== null || (node.getClientRects && node.getClientRects().length);
+      if (vis) try { c.resize(); } catch (e) { }
+    });
+  }
   function initSeg() { var host = $('ohlcvSeg'); function draw() { host.replaceChildren(seg([['hour', '7 天（小時）'], ['day', '90 天（日）']], ohlcvTf, function (v) { ohlcvTf = v; draw(); L.ohlcv = null; var c = lsGet(gtKey('ohlcv')); if (c) L.ohlcv = c.v; safe(renderLive); gtFetch('ohlcv').then(function () { safe(renderLive); }); })); } draw(); }
   document.addEventListener('DOMContentLoaded', function () {
     buildToc(); initSeg();
     $('refreshBtn').addEventListener('click', function () { lastSnapLoad = 0; refresh(); });
+    document.querySelectorAll('main details').forEach(function (d) {
+      d.addEventListener('toggle', function () { if (d.open) { safe(renderAll); setTimeout(resizeOpenCharts, 50); } });
+    });
     setInterval(tick, 1000);
     refresh();
   });

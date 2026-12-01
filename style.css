@@ -34,3 +34,21 @@ main,section,.card,.grid2>*,header.top>div{min-width:0}
 .sub{overflow-wrap:anywhere}
 @media (max-width:600px){td.wrap{min-width:150px}h1{font-size:21px}.metric .v{font-size:17px}body{font-size:14px}}
 @media (max-width:600px){#riskBody table,#riskBody tbody,#riskBody tr,#riskBody td{display:block;width:100%}#riskBody thead{display:none}#riskBody td{text-align:left;white-space:normal;border:0;padding:2px 0;min-width:0}#riskBody tr{border-bottom:1px solid var(--line);padding:8px 0}}
+
+/* first-screen + collapsed sections */
+nav.toc{padding:8px 0 4px;max-width:none}
+section details{margin:0 0 8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 16px}
+section details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:6px 0}
+section details>summary::-webkit-details-marker{display:none}
+section details>summary::before{content:"▸";color:var(--muted);font-size:14px;width:1em}
+section details[open]>summary::before{content:"▾"}
+section details>summary h2{margin:0;padding:8px 0;border:0;font-size:16px;font-weight:650}
+section details .card{border:0;padding:0 0 12px;margin:0 0 10px}
+#overview h2{border-top:0;margin-top:8px}
+#overviewRisk{margin:6px 0 10px}
+#overviewRisk .riskhead{gap:12px}
+#overviewRisk .riskbadge{font-size:20px;padding:6px 14px}
+#overviewConclusion h3{margin:0 0 8px}
+#overviewConclusion p{margin:0 0 8px}
+#overviewConclusion p:last-child{margin:0}
+main>section:not(#overview) h2{border-top:0}
